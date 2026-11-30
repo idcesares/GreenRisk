@@ -12,6 +12,7 @@ dependencies = [
     "lxml>=5.0.0",
     "networkx>=3.6.1",
     "numpy>=2.3.0",
+    "packaging>=24.0",  # Imported by scikit-fuzzy at runtime.
     "prov>=2.1.1",
     "rdflib>=7.6.0",
     "scikit-fuzzy>=0.5.0",

@@ -10,6 +10,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from .metadata import MODEL_REGISTRY, SIGNAL_MAP
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+MAX_INPUT_TOKENS = 512
 
 # ---------------------------------------------------------------------------
 # Model loading
@@ -59,17 +60,24 @@ def clear_model_cache() -> None:
         torch.cuda.empty_cache()
 
 
-def score(name: str, text: str) -> dict[str, float]:
+def score(
+    name: str, text: str, *, truncated_models: list[str] | None = None
+) -> dict[str, float]:
     """Run one model on one paragraph; return {label: probability}.
 
     The single generic inference path, reused by every adapter and the
-    downstream pipeline. Loads via the cache so repeated calls are cheap.
+    downstream pipeline. If supplied, truncated_models records this model when
+    part of the input falls beyond its token limit.
     """
     if not isinstance(text, str) or not text.strip():
         raise ValueError("text must be a non-empty string")
     model, tokenizer = _get(name)
 
-    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=MAX_INPUT_TOKENS)
+    if truncated_models is not None and inputs["input_ids"].shape[-1] == MAX_INPUT_TOKENS:
+        full_input = tokenizer(text, truncation=False, verbose=False)
+        if len(full_input["input_ids"]) > MAX_INPUT_TOKENS:
+            truncated_models.append(name)
     inputs = {k: v.to(DEVICE) for k, v in inputs.items()}
     with torch.no_grad():
         outputs = model(**inputs)
@@ -82,22 +90,22 @@ def score(name: str, text: str) -> dict[str, float]:
 # Fuzzy input variable -> (model short-name, label string to read).
 # Single source of truth for the signal-mapping decisions. Change a label
 # in one place if a model ever changes its id2label.
-def signal(var: str, text: str) -> float:
+def signal(var: str, text: str, *, truncated_models: list[str] | None = None) -> float:
     """Return the [0, 1] signal for one fuzzy input variable."""
     if var not in SIGNAL_MAP:
         raise KeyError(f"Unknown signal: {var}. Known: {list(SIGNAL_MAP)}")
     name, label = SIGNAL_MAP[var]
-    return score(name, text)[label]
+    return score(name, text, truncated_models=truncated_models)[label]
 
 
-def all_signals(text: str) -> dict[str, float]:
+def all_signals(text: str, *, truncated_models: list[str] | None = None) -> dict[str, float]:
     """Return all four fuzzy input signals for a paragraph."""
-    return {var: signal(var, text) for var in SIGNAL_MAP}
+    return {var: signal(var, text, truncated_models=truncated_models) for var in SIGNAL_MAP}
 
 
-def is_climate(text: str) -> float:
+def is_climate(text: str, *, truncated_models: list[str] | None = None) -> float:
     """Climate-relevance gate: P('yes') from the detector model."""
-    return score("detector", text)["yes"]
+    return score("detector", text, truncated_models=truncated_models)["yes"]
 
 def score_batch(name: str, texts: list[str], batch_size: int = 32) -> list[dict[str, float]]:
     """Score many paragraphs through one model in GPU-friendly batches.
@@ -124,7 +132,7 @@ def score_batch(name: str, texts: list[str], batch_size: int = 32) -> list[dict[
         chunk = texts[start:start + batch_size]
         inputs = tokenizer(
             chunk, return_tensors="pt",
-            truncation=True, max_length=512, padding=True,
+            truncation=True, max_length=MAX_INPUT_TOKENS, padding=True,
         )
         inputs = {k: v.to(DEVICE) for k, v in inputs.items()}
         with torch.inference_mode():                       # like no_grad, a touch faster

@@ -26,3 +26,13 @@ jobs:
       - run: uv run pytest -m "not model"
       - run: uv run python scripts/verify_artifact_integrity.py
       - run: uv build
+      - name: Smoke test the built wheel in a clean environment
+        run: |
+          release_env="$RUNNER_TEMP/greenrisk-wheel"
+          constraints="$RUNNER_TEMP/greenrisk-wheel-constraints.txt"
+          uv venv --python 3.12 "$release_env"
+          uv export --frozen --no-dev --no-emit-project --no-hashes --output-file "$constraints"
+          uv pip install --constraint "$constraints" --python "$release_env/bin/python" dist/*.whl
+          "$release_env/bin/greenrisk" --version
+          "$release_env/bin/greenrisk" score-signals --specificity 0.20 --commitment 0.90 \
+            --sentiment-asymmetry 0.40 --netzero 0.70 --json

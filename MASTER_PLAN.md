@@ -31,9 +31,10 @@ src/greenrisk/              installable package
   models.py                 optional ClimateBERT inference adapters
   linguistic_variables.py  membership functions
   rule_base.py              rules, validation, score and trace
-  provenance.py             per-score PROV-O
+  provenance.py             per-attempt text-screening PROV-O
   cli.py                    score-signals and score-text commands
 scripts/                    artifact and research-run producers
+  evaluate_pilot.py         fixed-budget evaluation from adjudicated labels and scores
 scripts/validation/         research validation harnesses
 tests/                      fast pytest suite and optional model tests
 data/                       contrast-set source and data documentation
@@ -63,6 +64,15 @@ uv sync --frozen --extra research --group dev
 The model smoke workflow is manual because it downloads several large model
 artifacts. The normal CI job remains fast and checks packaging, lint, rule-base
 properties, API validation, provenance hashes, and wheel/sdist creation.
+
+For a release candidate, build the wheel and source distribution from the
+same commit. Install the built wheel in a fresh Python 3.12 environment and
+check `greenrisk --version`, the README `score-signals` example, and the
+`score-text` installation hint before installing the model extra. Run the
+pinned-model workflow on the candidate commit. It checks the real text
+entry point, the 512-token truncation indicator, and provenance output. Record that run
+with the release, then align the Git tag, changelog, citation metadata, and
+version-specific Zenodo DOI.
 
 ## 4. Artifact reproduction
 
