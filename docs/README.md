@@ -2,7 +2,8 @@
 
 - [`greenrisk_paper.pdf`](greenrisk_paper.pdf) — the final project paper,
   *GreenRisk: An Explainable-by-Construction Fuzzy Instrument for Scoring
-  Greenwashing Risk in Corporate Climate Disclosures*.
+  Greenwashing Risk in Corporate Climate Disclosures*. Read the [erratum](erratum.md)
+  alongside the paper and v0.1.0 release notes.
 - [`architecture.md`](architecture.md) — the full scoring pipeline: the
   climate-relevance gate, the four ClimateBERT signals, why the project uses
   fuzzy inference, the membership functions, and the 17-rule Mamdani base,
@@ -10,6 +11,8 @@
 - [`validation.md`](validation.md) — two exploratory evidence layers: a
   1,009-paragraph construct comparison and a 15-case post-lock contrast
   evaluation, with their chronology and independence limits.
+- [`pilot.md`](pilot.md) — draft independent English-language evaluation
+  and an agent-assisted rehearsal workflow.
 - [`decisions.md`](decisions.md) — the decision record: every instrument
   decision in the order it was taken, with the evidence behind it, the
   alternatives that were rejected, the lock itself, and the corrected public

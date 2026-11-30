@@ -46,17 +46,22 @@ uv sync --frozen --extra models
 uv run greenrisk score-text --text "We aim to reach net zero by 2050." --json
 ```
 
-Use `--provenance score.ttl` on `score-text` to write a per-score PROV-O graph.
+Use `--provenance score.ttl` on `score-text` to write a PROV-O graph for the attempt.
+Add `--source-document` and, optionally, `--source-page` to record where the
+passage came from.
 Text below the climate-relevance gate is explicitly returned as `not_scored`;
-`--force` overrides the gate and records that fact. Model downloads are large,
-may require network access, and use CUDA automatically when available.
+`--force` overrides the gate and records that fact. Both outcomes can be
+exported as provenance. If a model reaches its 512-token limit and drops part
+of the input, the CLI reports which model truncated the passage. Review the
+full source before acting on the score. Model downloads are large, may
+require network access, and use CUDA automatically when available.
 
 ## Evidence and limitations
 
 The paper reports two exploratory validation layers:
 
-- A comparison on 1,009 climate-gated TCFD paragraphs against a specificity-
-  and commitment-derived cheap-talk baseline (Spearman ρ = 0.602). This is
+- A comparison on 1,009 climate-gated TCFD paragraphs against the
+  specificity-derived cheap-talk baseline `1 - P(spec)` (Spearman ρ = 0.602). This is
   construct-alignment evidence, not independent criterion validation, because
   GreenRisk and the baseline share classifier-derived constructs.
 - A 15-case post-lock contrast evaluation, with AUC = 0.867 for the primary
@@ -65,9 +70,9 @@ The paper reports two exploratory validation layers:
   repository therefore does not claim an externally timestamped blind
   preregistration.
 
-These results are small-sample, paragraph-level characterization—not a claim of
-population-level or organization-level validity. Full interpretation is in
-[`docs/validation.md`](docs/validation.md).
+These results describe paragraph-level behavior in the evaluated sets.
+See the [validation notes](docs/validation.md), [paper and release
+erratum](docs/erratum.md), and [draft independent pilot protocol](docs/pilot.md).
 
 ## Reproduce and verify
 

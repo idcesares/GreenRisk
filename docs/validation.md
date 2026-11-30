@@ -6,6 +6,10 @@ instrument behaves consistently with its intended construct and expose its
 failure modes. Neither layer establishes organization-level, causal, legal, or
 population-wide validity.
 
+The [paper and release erratum](erratum.md) records corrections to the
+description of this evidence. The [draft pilot protocol](pilot.md) specifies
+the next prospective evaluation.
+
 ## Evidence hierarchy
 
 | Layer | Data | What it supports | What it does not support |

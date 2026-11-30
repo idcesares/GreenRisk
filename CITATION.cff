@@ -5,9 +5,10 @@ title: "GreenRisk: Explainable Greenwashing-Risk Scoring for Corporate Climate D
 abstract: >-
   GreenRisk scores corporate climate-disclosure paragraphs for greenwashing
   risk on a 0-100 scale, combining pinned ClimateBERT signal classifiers with
-  a Mamdani fuzzy rule base. Every score ships with an auditable
-  rule-activation trace and a W3C PROV-O provenance graph binding the result
-  to the exact model revisions and instrument version that produced it.
+  a Mamdani fuzzy rule base. Scores include a rule-activation trace. The
+  text-scoring CLI can export W3C PROV-O for each attempt, including its
+  gate decision and the revisions of the models it used. The reported
+  evaluations characterize paragraph-level behavior in exploratory data.
 authors:
   - family-names: "D'Césares"
     given-names: Isaac
@@ -51,7 +52,7 @@ references:
         affiliation: "Programa de Pós-Graduação em Informática (PPGI), Universidade Federal do Rio de Janeiro"
     year: 2026
     url: "https://github.com/idcesares/GreenRisk/blob/master/docs/greenrisk_paper.pdf"
-    notes: "The paper describing this instrument, its design decisions, and its two-layer evaluation. Included in the repository as docs/greenrisk_paper.pdf."
+    notes: "See docs/erratum.md for the corrected interpretation of the exploratory evaluations and the public chronology of the post-lock contrast set."
   - type: article
     title: "ClimateBERT: A Pretrained Language Model for Climate-Related Text"
     authors:
