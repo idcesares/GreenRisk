@@ -28,7 +28,8 @@ or misleading claims that are linguistically specific. See
 
 ## Install and score
 
-Install the fast fuzzy layer and development checks:
+Requires Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+This example supplies four signal values directly, so it runs without downloading the ClimateBERT models.
 
 ```bash
 uv sync --frozen --group dev
@@ -37,6 +38,16 @@ uv run greenrisk score-signals \
   --commitment 0.90 \
   --sentiment-asymmetry 0.40 \
   --netzero 0.70
+```
+
+The command produces this score and rule trace:
+
+```text
+inputs: specificity=0.200  commitment=0.900  sentiment_asymmetry=0.400  netzero=0.700
+RISK = 88.33
+fired rules:
+   S3  fire=0.500  -> High      (loud pledge, no substance -> greenwashing signature)
+   N1  fire=0.250  -> High      (net-zero pledge, no detail)
 ```
 
 Raw-text scoring additionally needs the pinned ClimateBERT models:
