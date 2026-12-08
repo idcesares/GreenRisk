@@ -1,13 +1,15 @@
-"""Per-score W3C PROV-O construction for GreenRisk outputs."""
+"""Per-attempt W3C PROV-O construction for GreenRisk text screening."""
 
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-from prov.model import Namespace, ProvDocument
+from prov.model import PROV, Namespace, ProvDocument
 
 from . import __version__
 from .metadata import (
@@ -25,11 +27,14 @@ def text_sha256(text: str) -> str:
 
 
 def build_score_provenance(payload: dict[str, Any]) -> ProvDocument:
-    """Build a PROV-O graph from a completed ``score-text`` payload."""
-    if payload.get("mode") != "text" or payload.get("status") != "scored":
-        raise ValueError("PROV-O output requires a completed text score")
+    """Build a PROV-O graph from a scored or skipped text attempt."""
+    if payload.get("mode") != "text" or payload.get("status") not in {"scored", "not_scored"}:
+        raise ValueError("PROV-O output requires a text screening result")
 
+    attempt_id = payload.get("attempt_id") or uuid4().hex
+    scored = payload["status"] == "scored"
     digest = payload["input"]["sha256"]
+    gate = payload["gate"]
     now = datetime.now(UTC)
     doc = ProvDocument()
     gr = Namespace("gr", "https://github.com/idcesares/GreenRisk/prov/")
@@ -40,12 +45,12 @@ def build_score_provenance(payload: dict[str, Any]) -> ProvDocument:
 
     pipeline = doc.agent(
         f"gr:GreenRiskPipeline_v{__version__}",
-        {"prov:type": "prov:SoftwareAgent", "gr:version": __version__},
+        {"prov:type": PROV["SoftwareAgent"], "gr:version": __version__},
     )
     paragraph = doc.entity(
         f"gr:paragraph_{digest}",
         {
-            "prov:type": "gr:InputParagraph",
+            "prov:type": gr["InputParagraph"],
             "gr:text_sha256": digest,
             "gr:char_count": payload["input"]["char_count"],
         },
@@ -53,46 +58,66 @@ def build_score_provenance(payload: dict[str, Any]) -> ProvDocument:
     instrument = doc.entity(
         f"gr:instrument_{INSTRUMENT_TAG}",
         {
-            "prov:type": "gr:FuzzyInstrument",
+            "prov:type": gr["FuzzyInstrument"],
             "gr:tag": INSTRUMENT_TAG,
             "gr:commit": INSTRUMENT_COMMIT,
             "gr:n_rules": INSTRUMENT_RULE_COUNT,
             "gr:method": INSTRUMENT_METHOD,
         },
     )
-    activity = doc.activity(
-        f"gr:score_{digest}",
-        now,
-        now,
-        {
-            "prov:type": "gr:GreenRiskScoring",
-            "gr:gate": payload["gate"]["threshold"],
-            "gr:climate_probability": payload["gate"]["probability"],
-        },
+    activity_attributes = [
+        ("prov:type", gr["GreenRiskScoring"]),
+        ("gr:status", payload["status"]),
+        ("gr:gate", gate["threshold"]),
+        ("gr:climate_probability", gate["probability"]),
+        ("gr:instrument", instrument.identifier),
+    ]
+    for flag in ("passed", "forced"):
+        if flag in gate:
+            activity_attributes.append((f"gr:gate_{flag}", gate[flag]))
+    for field, value in payload["input"].get("source", {}).items():
+        activity_attributes.append((f"gr:source_{field}", value))
+    activity_attributes.extend(
+        ("gr:truncated_model", name) for name in payload["input"].get("truncated_models", [])
     )
-    risk = doc.entity(
-        f"gr:risk_{digest}",
-        {"prov:type": "gr:RiskScore", "gr:value": payload["risk"]},
-    )
+    activity = doc.activity(f"gr:score_{attempt_id}", now, now, activity_attributes)
+    if scored:
+        result = doc.entity(
+            f"gr:risk_{attempt_id}",
+            {
+                "prov:type": gr["RiskScore"],
+                "gr:value": payload["risk"],
+                "gr:signals": json.dumps(payload.get("signals")),
+                "gr:trace": json.dumps(payload.get("trace")),
+            },
+        )
+    else:
+        result = doc.entity(
+            f"gr:gate_decision_{attempt_id}", {"prov:type": gr["GateDecision"]}
+        )
     doc.wasAssociatedWith(activity, pipeline)
     doc.used(activity, paragraph)
-    doc.used(activity, instrument)
 
-    for short_name in ["detector", *[SIGNAL_MAP[key][0] for key in SIGNAL_MAP]]:
+    model_names = ["detector"]
+    if scored:
+        model_names.extend(name for name, _ in SIGNAL_MAP.values())
+    for short_name in model_names:
         model = MODEL_REGISTRY[short_name]
         entity = doc.entity(
             f"hf:{model['repo']}",
             {
-                "prov:type": "gr:PretrainedModel",
+                "prov:type": gr["PretrainedModel"],
                 "gr:short_name": short_name,
                 "gr:commit_hash": model["revision"],
             },
         )
         doc.used(activity, entity)
 
-    doc.wasGeneratedBy(risk, activity)
-    doc.wasDerivedFrom(risk, paragraph)
-    doc.wasDerivedFrom(risk, instrument)
+    doc.wasGeneratedBy(result, activity)
+    doc.wasDerivedFrom(result, paragraph)
+    if scored:
+        doc.used(activity, instrument)
+        doc.wasDerivedFrom(result, instrument)
     return doc
 
 

@@ -522,3 +522,23 @@ Historical manifests were expanded only from immutable Git and Hugging Face
 records. Unknown runtime details are marked unavailable. The numerical content
 of `MODEL_REGISTRY`, `SIGNAL_MAP`, the membership functions, and `RULES` remains
 the `rulebase-locked-v1` instrument; no ablation was performed.
+
+---
+
+## DL-007 — scoring audit trail and pilot preparation
+
+**Date:** 2026-11-30
+
+Text-scoring attempts now have distinct identifiers and can export provenance
+for scored, forced, and skipped passages. Provenance captures the gate
+decision, source locator when supplied, and model truncation. Scored outputs
+carry the signal values and fired-rule trace. The token limit, model
+coordinates, signal mappings, membership functions, and rules retain the
+locked values.
+
+The [erratum](erratum.md) reconciles the interpretation of the historic
+evidence with the paper and v0.1.0 release wording. The [pilot protocol](pilot.md)
+sets out a fixed-budget comparison and a provisional agent-labeling workflow
+for rehearsal. The prospective study will use a timestamped protocol and
+independent review. Historical evaluation artifacts retain their original
+hashes.

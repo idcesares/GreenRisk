@@ -48,6 +48,10 @@ top rule, check model/instrument revisions, corroborate claims with external
 evidence, and document who made the final judgment. When `--force` is used,
 record why the climate gate was overridden.
 
+If the CLI reports truncation, inspect the entire passage before interpreting
+the score. Keep the skipped or truncated attempt in the audit trail when
+resubmitting a bounded excerpt with its source locator.
+
 Security or harmful-use concerns can be reported through GitHub's private
 vulnerability-reporting channel if enabled; scientific limitations belong in a
 public issue with a minimal reproducible example and no sensitive data.
